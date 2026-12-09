@@ -8,8 +8,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        BUILD_VERSION: v4
     container_name: ovainsight-backend
     ports:
       - "${PORT:-8000}:8000"

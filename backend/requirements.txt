@@ -1,3 +1,5 @@
+# PyTorch (CPU-only) lives in its own file so Docker can cache it separately.
+-r requirements-torch.txt
 fastapi>=0.104.0
 uvicorn[standard]>=0.24.0
 pydantic>=2.4.0
@@ -8,8 +10,6 @@ joblib>=1.3.0
 # Pin sklearn to the version the model was trained with to avoid pickle incompatibility
 scikit-learn==1.5.1
 xgboost==3.1.2
-torch>=2.0.0
-torchvision>=0.21.0
 pandas>=2.2.2
 scipy>=1.15.3
 # Use headless version for cloud/container environments (no display)

@@ -1,0 +1,9 @@
+# PyTorch, kept separate so the Dockerfile installs it in its own cached layer:
+# editing requirements.txt then does not reinstall it.
+#
+# CPU-only builds: the server has no GPU, and the default Linux wheels pull ~2 GB
+# of NVIDIA CUDA libraries. For the same version, pip ranks "+cpu" above the plain
+# PyPI build, so torch and torchvision resolve from this index.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.0.0
+torchvision>=0.21.0

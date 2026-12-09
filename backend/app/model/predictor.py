@@ -8,6 +8,7 @@ and prediction system. All public functions are re-exported from submodules.
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -157,11 +158,27 @@ def feature_self_check(model_key: str) -> dict[str, Any]:
     }
 
 
+_load_locks: dict[str, threading.Lock] = {}
+_load_locks_guard = threading.Lock()
+
+
 def ensure_model_loaded(model_key: str = _DEFAULT_MODEL_KEY) -> None:
-    """Load the model into memory if it has not been loaded yet."""
+    """Load the model into memory if it has not been loaded yet.
+
+    Routes run in a threadpool, so a per-model lock stops concurrent requests
+    from loading the same model twice (doubling memory on a small server).
+    """
     if model_key in _MODELS:
         return
+    with _load_locks_guard:
+        lock = _load_locks.setdefault(model_key, threading.Lock())
+    with lock:
+        if model_key in _MODELS:
+            return
+        _load_model_locked(model_key)
 
+
+def _load_model_locked(model_key: str) -> None:
     config = get_config(model_key)
     primary_path = resolve_primary_path(config)
     candidates = candidate_model_paths(primary_path, config)

@@ -36,6 +36,24 @@ PORT=8000
 PYTHON_VERSION=3.10
 ```
 
+### Persistent model volume (recommended on a small VPS):
+
+Without a volume, every deploy downloads all four models from S3 again before the
+API answers. Add one under **Advanced → Volumes**:
+
+- **Type**: Volume (a named Docker volume, not a bind mount)
+- **Volume name**: e.g. `multidx-models`
+- **Mount path**: `/opt/models`
+
+Use exactly `/opt/models`, never `/app/app/model`: that folder holds Python code,
+and a volume there would keep serving the old code after every deploy. A named
+volume starts with the image's folder ownership, so the non-root `appuser` can
+write to it; a bind mount to a host folder would need `chown 1000:1000` first.
+
+The app downloads a file only when it is missing. To roll out a new model that
+keeps the same filename, delete the old file from the volume (or give the new
+file a new name and update the registry) and redeploy.
+
 ### Troubleshooting:
 
 If you see errors about `pnpm-lock.yaml`:

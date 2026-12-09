@@ -40,6 +40,7 @@ __all__ = [
     "compute_image_ice_explanation",
     "compute_image_ale_explanation",
     "compute_all_image_xai_explanations",
+    "warm_global_xai",
 ]
 
 # Environment-aware configuration
@@ -60,6 +61,37 @@ def _safe_compute(func, *args, **kwargs) -> dict[str, Any]:
     except Exception as exc:
         logger.error("XAI computation failed for %s: %s", func.__name__, exc, exc_info=True)
         return {"error": str(exc), "error_type": type(exc).__name__}
+
+
+# PDP, ICE and ALE are global: they depend only on the model and the seeded
+# synthetic background data, never on the request. Compute each once per model.
+_GLOBAL_XAI_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
+
+
+def _cached_global(func, model_key: str) -> dict[str, Any]:
+    key = (func.__name__, model_key)
+    cached = _GLOBAL_XAI_CACHE.get(key)
+    if cached is not None:
+        return cached
+    result = _safe_compute(func, model_key)
+    if "error" not in result:  # retry failures on the next request
+        _GLOBAL_XAI_CACHE[key] = result
+    return result
+
+
+def warm_global_xai(model_keys: list[str]) -> None:
+    """Fill the PDP/ICE/ALE cache for loaded tabular models (run in a background thread)."""
+    if not XAI_ENABLED:
+        return
+    from app.model.base import _MODELS
+    from app.services.xai.utils import is_image_model
+
+    for model_key in model_keys:
+        if model_key not in _MODELS or is_image_model(model_key):
+            continue
+        for func in (compute_pdp_1d, compute_ice_1d, compute_ale_1d):
+            _cached_global(func, model_key)
+        logger.info("Precomputed global XAI (PDP/ICE/ALE) for %s", model_key)
 
 
 def _placeholder_result(method_name: str) -> dict[str, Any]:
@@ -95,9 +127,9 @@ def _compute_parallel(model_key: str, instance_features: list[float]) -> dict[st
         futures = {
             "shap": executor.submit(_safe_compute, compute_shap_explanation, model_key, instance_features),
             "lime": executor.submit(_safe_compute, compute_lime_explanation, model_key, instance_features),
-            "pdp_1d": executor.submit(_safe_compute, compute_pdp_1d, model_key),
-            "ice_1d": executor.submit(_safe_compute, compute_ice_1d, model_key),
-            "ale_1d": executor.submit(_safe_compute, compute_ale_1d, model_key),
+            "pdp_1d": executor.submit(_cached_global, compute_pdp_1d, model_key),
+            "ice_1d": executor.submit(_cached_global, compute_ice_1d, model_key),
+            "ale_1d": executor.submit(_cached_global, compute_ale_1d, model_key),
         }
         
         # Collect results with timeout
@@ -119,9 +151,9 @@ def _compute_sequential(model_key: str, instance_features: list[float]) -> dict[
     return {
         "shap": _safe_compute(compute_shap_explanation, model_key, instance_features),
         "lime": _safe_compute(compute_lime_explanation, model_key, instance_features),
-        "pdp_1d": _safe_compute(compute_pdp_1d, model_key),
-        "ice_1d": _safe_compute(compute_ice_1d, model_key),
-        "ale_1d": _safe_compute(compute_ale_1d, model_key),
+        "pdp_1d": _cached_global(compute_pdp_1d, model_key),
+        "ice_1d": _cached_global(compute_ice_1d, model_key),
+        "ale_1d": _cached_global(compute_ale_1d, model_key),
     }
 
 

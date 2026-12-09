@@ -17,6 +17,36 @@ logger = logging.getLogger(__name__)
 
 # Environment-configurable sample sizes for performance tuning
 DEFAULT_BACKGROUND_SAMPLES = int(os.getenv("SHAP_BACKGROUND_SAMPLES", "30"))
+# KernelExplainer cost is (background rows) x (samples) model calls. shap's
+# default is 2*M+2048 samples (2072 for 12 features); with 30 background rows
+# that is ~62k calls, over a minute for the ovarian ensemble on 2 CPU threads.
+KERNEL_BACKGROUND_SAMPLES = int(os.getenv("SHAP_KERNEL_BACKGROUND_SAMPLES", "10"))
+KERNEL_NSAMPLES = int(os.getenv("SHAP_KERNEL_NSAMPLES", "300"))
+
+
+def _kernel_background(X_background):
+    """Subsample background rows for KernelExplainer (real rows, not k-means centroids)."""
+    n = min(KERNEL_BACKGROUND_SAMPLES, len(X_background))
+    if isinstance(X_background, pd.DataFrame):
+        return X_background.sample(n=n, random_state=42)
+    return X_background[:n]
+
+
+def _kernel_explanation(explainer, X):
+    """Same output as KernelExplainer.__call__, which does not accept nsamples."""
+    import shap
+
+    v = explainer.shap_values(X, nsamples=KERNEL_NSAMPLES, l1_reg="num_features(10)", silent=True)
+    if isinstance(v, list):
+        v = np.stack(v, axis=-1)
+    ev = explainer.expected_value
+    ev_tiled = np.tile(ev, (v.shape[0], 1)) if hasattr(ev, "__len__") else np.tile(ev, v.shape[0])
+    return shap.Explanation(
+        v,
+        base_values=ev_tiled,
+        data=X.to_numpy() if isinstance(X, pd.DataFrame) else X,
+        feature_names=list(X.columns) if isinstance(X, pd.DataFrame) else None,
+    )
 
 
 def compute_shap_explanation(
@@ -71,7 +101,10 @@ def compute_shap_explanation(
             shap_values = explainer(instance_transformed)
         else:
             # For other explainers, use the DataFrame with feature names
-            shap_values = explainer(instance_df)
+            if isinstance(explainer, shap.KernelExplainer):
+                shap_values = _kernel_explanation(explainer, instance_df)
+            else:
+                shap_values = explainer(instance_df)
 
         # Extract and format SHAP values
         base_value, values = _extract_shap_values(shap_values)
@@ -163,19 +196,13 @@ def _create_shap_explainer(model, model_key: str, classifier_type: str, final_es
         else:
             # Fallback to KernelExplainer (slower but works for any model)
             # This works with the full pipeline
-            explainer = shap.KernelExplainer(model.predict_proba, X_background)
+            explainer = shap.KernelExplainer(model.predict_proba, _kernel_background(X_background))
     except Exception as exc:
         explainer_error = exc
         logger.warning("Primary explainer failed for %s: %s, trying KernelExplainer fallback", model_key, exc)
         # Fallback to KernelExplainer for any model that fails with other explainers
         try:
-            # Use smaller background for KernelExplainer to improve performance
-            sample_size = min(50, len(X_background))
-            if isinstance(X_background, pd.DataFrame):
-                X_background_small = X_background.sample(n=sample_size, random_state=42)
-            else:
-                X_background_small = X_background[:sample_size]
-            explainer = shap.KernelExplainer(model.predict_proba, X_background_small)
+            explainer = shap.KernelExplainer(model.predict_proba, _kernel_background(X_background))
             logger.info("Using KernelExplainer fallback for %s", model_key)
         except Exception as fallback_exc:
             logger.error("KernelExplainer fallback also failed for %s: %s", model_key, fallback_exc)

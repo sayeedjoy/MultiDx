@@ -9,7 +9,10 @@ from typing import List
 
 from app.utils.config import APP_DIR, FEATURE_ORDER as OVARIAN_FEATURE_ORDER
 
-MODEL_DIR = APP_DIR / "model"
+# Where model files are downloaded. The Docker image sets MODEL_DIR=/opt/models,
+# a folder with no code in it, so it can be a persistent volume. Never mount a
+# volume on app/model: it holds Python modules that would be shadowed.
+MODEL_DIR = Path(os.getenv("MODEL_DIR") or APP_DIR / "model")
 
 
 @dataclass(frozen=True)

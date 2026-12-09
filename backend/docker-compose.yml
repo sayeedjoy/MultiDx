@@ -32,6 +32,10 @@ services:
       # Optional: Brain tumor model architecture (if needed)
       # - BRAIN_TUMOR_MODEL_ARCH=pvt_v2_b1
     
+    # Keep downloaded models across rebuilds (MODEL_DIR=/opt/models in the image)
+    volumes:
+      - models:/opt/models
+
     # Health check configuration
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -50,6 +54,9 @@ services:
     
     # Restart policy
     restart: unless-stopped
+
+volumes:
+  models:
 
 # Networks (optional, for multi-service deployments)
 networks:

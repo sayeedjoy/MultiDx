@@ -18,29 +18,29 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONFAULTHANDLER=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_DEFAULT_TIMEOUT=300 \
+    # Models download here, outside the code, so it can be a persistent volume.
+    # MODEL_PATH is the ovarian file (it predates MODEL_DIR).
+    MODEL_DIR=/opt/models \
+    MODEL_PATH=/opt/models/ovarian.pkl \
     # Reduce memory usage for ML frameworks
     OMP_NUM_THREADS=2 \
     MKL_NUM_THREADS=2 \
     OPENBLAS_NUM_THREADS=2 \
     TORCH_NUM_THREADS=2
 
-# System dependencies. SHAP needs libgomp1, libgcc-s1 and a C++ toolchain;
-# opencv-python-headless needs no GUI/OpenGL libraries.
+# Runtime libraries only. Every Python dependency ships a prebuilt Linux wheel
+# (lime is pure Python), so no compiler is needed. libgomp1: OpenMP for
+# torch/sklearn/xgboost; libglib2.0-0: OpenCV; curl: the HEALTHCHECK.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
     libgomp1 \
-    libgcc-s1 \
-    build-essential \
     libglib2.0-0 \
     curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
+    && rm -rf /var/lib/apt/lists/*
 
 # Runtime user and writable model directories. Done before any COPY so this
 # layer never reruns, and nothing needs a recursive chown afterwards.
 RUN useradd -m -u 1000 appuser \
-    && mkdir -p /app/app/model /opt/models \
+    && mkdir -p /opt/models \
     && chown -R appuser:appuser /app /opt/models
 
 # Python dependencies. The pip cache lives in a BuildKit cache mount: it stays
@@ -55,8 +55,12 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r requirements.txt
 
 # Application code, last because it changes most often. Model files are not
-# baked in: the app downloads them from S3 at startup (app/model/downloader.py).
+# baked in: the app downloads them from S3 into MODEL_DIR at startup.
 COPY --chown=appuser:appuser app/ ./app/
+
+# To keep model downloads across redeploys, mount a named volume at /opt/models
+# (Dokploy: Advanced > Volumes). No VOLUME instruction here: without a configured
+# mount it would leave an orphaned anonymous volume on disk after every deploy.
 
 USER appuser
 

@@ -49,6 +49,9 @@ except ImportError:
             detail="Test case generator not available"
         )
 
+# Routes are plain `def`, not `async def`: inference and XAI are blocking and take
+# seconds, so FastAPI must run them in its threadpool. An `async def` route would
+# block the event loop and stall every other request, including /health.
 router = APIRouter(tags=["prediction"])
 
 
@@ -142,7 +145,7 @@ def _predict_with_model(payload, model_key: str, feature_order: list[str], inclu
 
 
 @router.post("/predict", response_model=PredictionResponse)
-async def predict_endpoint(
+def predict_endpoint(
     payload: PredictionRequest,
     include_xai: bool = True
 ) -> PredictionResponse:
@@ -163,7 +166,7 @@ async def predict_endpoint(
 
 
 @router.post("/predict/ovarian", response_model=PredictionResponse)
-async def predict_ovarian(
+def predict_ovarian(
     payload: PredictionRequest,
     include_xai: bool = True
 ) -> PredictionResponse:
@@ -173,7 +176,7 @@ async def predict_ovarian(
 
 
 @router.post("/predict/hepatitis_b", response_model=PredictionResponse)
-async def predict_hepatitis_b(
+def predict_hepatitis_b(
     payload: HepatitisBRequest,
     include_xai: bool = True
 ) -> PredictionResponse:
@@ -184,7 +187,7 @@ async def predict_hepatitis_b(
 
 
 @router.post("/predict/pcos", response_model=PredictionResponse)
-async def predict_pcos(
+def predict_pcos(
     payload: PcosRequest,
     include_xai: bool = True
 ) -> PredictionResponse:
@@ -195,7 +198,7 @@ async def predict_pcos(
 
 
 @router.post("/predict/brain_tumor", response_model=PredictionResponse)
-async def predict_brain_tumor(
+def predict_brain_tumor(
     file: UploadFile = File(...),
     include_xai: bool = True
 ) -> PredictionResponse:
@@ -211,7 +214,7 @@ async def predict_brain_tumor(
     
     # Read image bytes
     try:
-        image_bytes = await file.read()
+        image_bytes = file.file.read()
         if len(image_bytes) == 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -315,7 +318,7 @@ async def predict_brain_tumor(
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
+def health() -> HealthResponse:
     """Lightweight readiness probe for cloud health checks.
     
     Returns OK if at least one model is loadable, with details about all models.
@@ -347,7 +350,7 @@ async def health() -> HealthResponse:
 
 
 @router.get("/model-info")
-async def model_info(model: str | None = None) -> dict:
+def model_info(model: str | None = None) -> dict:
     """
     Operational debug endpoint: shows which model path is used and feature counts.
     """
@@ -363,7 +366,7 @@ async def model_info(model: str | None = None) -> dict:
 
 
 @router.get("/test-case/negative")
-async def get_negative_test_case() -> dict:
+def get_negative_test_case() -> dict:
     """
     Generate a single negative (normal/healthy) test case.
     
@@ -383,7 +386,7 @@ async def get_negative_test_case() -> dict:
 
 
 @router.get("/test-case/positive")
-async def get_positive_test_case() -> dict:
+def get_positive_test_case() -> dict:
     """
     Generate a single positive (ovarian cancer) test case.
     

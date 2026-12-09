@@ -6,6 +6,7 @@ Run locally with: uvicorn app.main:app --reload --port 8000
 from __future__ import annotations
 
 import logging
+import threading
 import traceback
 from contextlib import asynccontextmanager
 
@@ -15,7 +16,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.model import predictor
+from app.model.registry import MODEL_REGISTRY
 from app.routes import predict
+from app.services.xai import warm_global_xai
 from app.utils.config import ALLOWED_ORIGINS
 
 # Configure logging
@@ -32,6 +35,14 @@ async def lifespan(app: FastAPI):
     # warmup() downloads any missing model file from its S3 URL; it logs failures
     # instead of raising, so the API still starts and /health reports the problem.
     predictor.warmup()
+    # PDP/ICE/ALE are the same for every request; compute them in the background
+    # so the first prediction does not pay for them, without delaying startup.
+    threading.Thread(
+        target=warm_global_xai,
+        args=(list(MODEL_REGISTRY.keys()),),
+        name="xai-warmup",
+        daemon=True,
+    ).start()
     logger.info("Application startup complete")
     yield
     logger.info("Application shutting down...")

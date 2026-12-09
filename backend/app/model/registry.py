@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List
@@ -16,6 +17,14 @@ class ModelConfig:
     key: str
     path: Path
     feature_order: List[str]
+    # Environment variable holding the public S3 URL the file is downloaded from.
+    url_env: str = ""
+
+    @property
+    def download_url(self) -> str | None:
+        if not self.url_env:
+            return None
+        return os.getenv(self.url_env, "").strip() or None
 
 
 # Feature orders are expressed using the Pydantic field names (snake_case) used by
@@ -23,11 +32,13 @@ class ModelConfig:
 MODEL_REGISTRY: dict[str, ModelConfig] = {
     "ovarian": ModelConfig(
         key="ovarian",
-        path=MODEL_DIR / "model.pkl",
+        url_env="OVARIAN_MODEL_URL",
+        path=MODEL_DIR / "ovarian.pkl",
         feature_order=OVARIAN_FEATURE_ORDER,
     ),
     "hepatitis_b": ModelConfig(
         key="hepatitis_b",
+        url_env="HEPATITIS_B_MODEL_URL",
         path=MODEL_DIR / "Hepatitis_B.pkl",
         # Column order must match the training CSV and HepatitisBRequest aliases.
         feature_order=[
@@ -50,6 +61,7 @@ MODEL_REGISTRY: dict[str, ModelConfig] = {
     ),
     "pcos": ModelConfig(
         key="pcos",
+        url_env="PCOS_MODEL_URL",
         path=MODEL_DIR / "pcos.pkl",
         feature_order=[
             "Marraige Status (Yrs)",
@@ -76,6 +88,7 @@ MODEL_REGISTRY: dict[str, ModelConfig] = {
     ),
     "brain_tumor": ModelConfig(
         key="brain_tumor",
+        url_env="BRAIN_TUMOR_MODEL_URL",
         path=MODEL_DIR / "model_PTH.pth",
         feature_order=[],  # Image-based model, no feature order needed
     ),

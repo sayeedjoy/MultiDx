@@ -1,7 +1,9 @@
 /**
- * Test case generator for ovarian cancer prediction form.
- * 
- * Generates test cases with discretized/binned values matching the model's expected input.
+ * Test case generator for the ovarian cancer (Q-SEAL) prediction form.
+ *
+ * The model takes encoded bin indices: 0-2 for every feature except MCH (0-3).
+ * CA125, HE4 and Age drive the prediction most. With these rules, checked
+ * against the model, positive cases score malignant and negative cases benign.
  */
 
 import type { FormValues } from "@/components/prediction-components"
@@ -13,49 +15,46 @@ function randomInt(min: number, max: number): number {
     return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
+/** Bins for the features that the case type does not fix. */
+function randomBackground(): FormValues {
+    return {
+        ag: String(randomInt(0, 2)),
+        age: String(randomInt(0, 2)),
+        alb: String(randomInt(0, 2)),
+        alp: String(randomInt(0, 2)),
+        ast: String(randomInt(0, 2)),
+        baso_pct: String(randomInt(0, 2)),
+        ca125: String(randomInt(0, 2)),
+        glo: String(randomInt(0, 2)),
+        he4: String(randomInt(0, 2)),
+        lym_abs: String(randomInt(0, 2)),
+        mch: String(randomInt(0, 3)),
+        plt: String(randomInt(0, 2))
+    }
+}
+
 /**
- * Generate a negative (normal/healthy) test case.
- * Uses bin values that produce a "No Ovarian Cancer" prediction.
- * 
- * @returns FormValues object with all fields as strings
+ * Generate a negative (benign) test case: low CA125 and HE4, younger, higher albumin.
  */
 export function generateNegativeTestCase(): FormValues {
     return {
-        age: String(randomInt(1, 2)),      // Higher age bins
-        alb: String(randomInt(0, 1)),      // Lower albumin
-        alp: String(randomInt(1, 2)),      // Higher ALP
-        bun: String(randomInt(1, 2)),      // Higher BUN
-        ca125: String(2),                  // High CA125
-        eo_abs: String(randomInt(1, 2)),   // Variable eosinophils
-        ggt: String(randomInt(1, 2)),      // Higher GGT
-        he4: String(2),                    // High HE4
-        mch: String(randomInt(0, 1)),      // Lower MCH
-        mono_abs: String(randomInt(1, 2)), // Elevated monocytes
-        na: String(randomInt(0, 1)),       // Lower sodium
-        pdw: String(randomInt(1, 2))       // Elevated PDW
+        ...randomBackground(),
+        ca125: "0",
+        he4: "0",
+        age: String(randomInt(0, 1)),
+        alb: String(randomInt(1, 2))
     }
 }
 
 /**
- * Generate a positive (ovarian cancer) test case.
- * Uses bin values that produce a "Possible Ovarian Cancer" prediction.
- * 
- * @returns FormValues object with all fields as strings
+ * Generate a positive (malignant) test case: high CA125 and HE4, older, lower albumin.
  */
 export function generatePositiveTestCase(): FormValues {
     return {
-        age: String(randomInt(0, 1)),      // Lower age bins
-        alb: String(randomInt(1, 2)),      // Higher albumin (healthy)
-        alp: String(randomInt(0, 1)),      // Lower ALP (normal)
-        bun: String(randomInt(0, 1)),      // Lower BUN (normal)
-        ca125: String(0),                  // Low CA125 (normal)
-        eo_abs: String(randomInt(0, 1)),   // Normal eosinophils
-        ggt: String(randomInt(0, 1)),      // Lower GGT (normal)
-        he4: String(0),                    // Low HE4 (normal)
-        mch: String(randomInt(1, 2)),      // Normal MCH
-        mono_abs: String(randomInt(0, 1)), // Normal monocytes
-        na: String(randomInt(1, 2)),       // Normal sodium
-        pdw: String(randomInt(0, 1))       // Normal PDW
+        ...randomBackground(),
+        ca125: "2",
+        he4: "2",
+        age: String(randomInt(1, 2)),
+        alb: String(randomInt(0, 1))
     }
 }
-

@@ -208,3 +208,11 @@ tmp/
 # Optional: Keep sensitive config files out
 # config/secrets.json
 # config/production.json
+
+# ======================
+# Model files (downloaded from S3 at startup)
+# ======================
+backend/app/model/*.pkl
+backend/app/model/*.pth
+backend/app/model/*.part
+/backend/.env.example

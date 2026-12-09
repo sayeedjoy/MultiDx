@@ -149,7 +149,8 @@ async def predict_endpoint(
     """Validate input, run inference, and return the ovarian model output."""
     config = MODEL_REGISTRY["ovarian"]
     try:
-        data = payload.model_dump()
+        # by_alias=True so keys match the model's feature names (e.g. "BASO%")
+        data = payload.model_dump(by_alias=True)
         return _predict_with_model(data, "ovarian", config.feature_order, include_xai=include_xai)
     except HTTPException:
         raise
@@ -168,7 +169,7 @@ async def predict_ovarian(
 ) -> PredictionResponse:
     """Prediction endpoint for ovarian model (alias of /predict)."""
     config = MODEL_REGISTRY["ovarian"]
-    return _predict_with_model(payload.model_dump(), "ovarian", config.feature_order, include_xai=include_xai)
+    return _predict_with_model(payload.model_dump(by_alias=True), "ovarian", config.feature_order, include_xai=include_xai)
 
 
 @router.post("/predict/hepatitis_b", response_model=PredictionResponse)

@@ -128,7 +128,7 @@ def candidate_model_paths(primary: Path, config: ModelConfig) -> list[Path]:
     if in_docker:
         # Keep backwards-compatible docker fallbacks for ovarian only
         if config.key == "ovarian":
-            add(Path("/app/app/model/model.pkl"))
-            add(Path("/opt/models/model.pkl"))
+            add(Path("/app/app/model/ovarian.pkl"))
+            add(Path("/opt/models/ovarian.pkl"))
 
     return candidates

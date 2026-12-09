@@ -41,6 +41,8 @@ from app.model.loaders import (
     validate_model_feature_count,
 )
 
+from app.model.downloader import ModelDownloadError, ensure_model_file
+
 # Import predictor functions
 from app.model.predictors import predict_image, predict_tabular
 
@@ -70,14 +72,21 @@ def _load_and_extract(path: Path, *, config: ModelConfig) -> tuple[Any, Any]:
     if path.suffix == ".pth" or config.key == "brain_tumor":
         model = load_pytorch_model(path)
         return model, model
-    
-    # sklearn model loading
+
+    # Ovarian is the Q-SEAL ensemble bundle (PyTorch nets + meta-learner), not
+    # a plain sklearn estimator. The loader checks its feature order itself.
     if config.key == "ovarian":
-        retrain_model_if_needed(path)
+        from app.model.qseal import load_qseal_model
+
+        model = load_qseal_model(path, expected_features=config.feature_order)
+        return model, model
+
+    # sklearn model loading. No retraining here: the file from S3 is the
+    # source of truth and must not be replaced by a locally trained model.
     artifact = load_sklearn_model(path)
     model = extract_estimator(artifact)
     # Validate feature-count for models where schema must align with API expectations
-    if config.key in ("ovarian", "hepatitis_b"):
+    if config.key == "hepatitis_b":
         validate_model_feature_count(model, model_path=path, config=config)
     return artifact, model
 
@@ -158,6 +167,14 @@ def ensure_model_loaded(model_key: str = _DEFAULT_MODEL_KEY) -> None:
     candidates = candidate_model_paths(primary_path, config)
 
     last_error: Exception | None = None
+    if not any(path.exists() for path in candidates):
+        try:
+            ensure_model_file(config, primary_path)
+        except ModelDownloadError as exc:
+            logger.error("%s", exc)
+            _LAST_LOAD_ERRORS[model_key] = str(exc)
+            raise FileNotFoundError(str(exc)) from exc
+
     for path in candidates:
         if not path.exists():
             logger.debug("Candidate model path does not exist: %s", path)

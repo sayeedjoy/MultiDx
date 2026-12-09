@@ -12,8 +12,8 @@ APP_DIR = Path(__file__).resolve().parent.parent
 import logging
 logger = logging.getLogger(__name__)
 
-_DEFAULT_DOCKER_MODEL_PATH = Path("/app/app/model/model.pkl")
-_OPT_DOCKER_MODEL_PATH = Path("/opt/models/model.pkl")
+_DEFAULT_DOCKER_MODEL_PATH = Path("/app/app/model/ovarian.pkl")
+_OPT_DOCKER_MODEL_PATH = Path("/opt/models/ovarian.pkl")
 
 _model_path_env = os.getenv("MODEL_PATH", str(_DEFAULT_DOCKER_MODEL_PATH))
 _model_path_env_set = "MODEL_PATH" in os.environ
@@ -21,9 +21,9 @@ MODEL_PATH = Path(_model_path_env)
 
 # Check multiple locations in order:
 # 1. MODEL_PATH environment variable (if set and exists)
-# 2. /app/app/model/model.pkl (default Docker path)
-# 3. /opt/models/model.pkl (fallback for manually uploaded models in Docker)
-# 4. Relative path app/model/model.pkl (for local development)
+# 2. /app/app/model/ovarian.pkl (default Docker path)
+# 3. /opt/models/ovarian.pkl (fallback for manually uploaded models in Docker)
+# 4. Relative path app/model/ovarian.pkl (for local development)
 
 if not MODEL_PATH.exists():
     # Check if we're in Docker environment
@@ -68,7 +68,7 @@ if not MODEL_PATH.exists():
                 logger.info("Model not found yet; will use %s (startup may attempt download)", MODEL_PATH)
     else:
         # Not in Docker: use relative path for local development
-        MODEL_PATH = APP_DIR / "model" / "model.pkl"
+        MODEL_PATH = APP_DIR / "model" / "ovarian.pkl"
         logger.info("Using local development path: %s", MODEL_PATH)
 
 logger.info(f"MODEL_PATH configured as: {MODEL_PATH}")
@@ -84,20 +84,22 @@ ALLOWED_ORIGINS: list[str] = [
     origin.strip() for origin in _origins_env.split(",") if origin.strip()
 ]
 
-# Ordered list of feature keys used by the ML model.
+# Ovarian (Q-SEAL) model input order. These are the encoded feature names stored
+# in the model bundle and used as the request aliases; the loader rejects a
+# bundle whose order differs.
 FEATURE_ORDER: list[str] = [
-    "age",
-    "alb",
-    "alp",
-    "bun",
-    "ca125",
-    "eo_abs",
-    "ggt",
-    "he4",
-    "mch",
-    "mono_abs",
-    "na",
-    "pdw",
+    "AG",
+    "Age",
+    "ALB",
+    "ALP",
+    "AST",
+    "BASO%",
+    "CA125",
+    "GLO",
+    "HE4",
+    "LYM#",
+    "MCH",
+    "PLT",
 ]
 
 

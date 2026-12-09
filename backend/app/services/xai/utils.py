@@ -47,21 +47,13 @@ def generate_training_data(
     np.random.seed(42)
     
     if model_key == "ovarian":
-        # Ovarian cancer model features
+        # Q-SEAL takes encoded bin indices, in registry order:
+        # AG, Age, ALB, ALP, AST, BASO%, CA125, GLO, HE4, LYM#, MCH, PLT.
+        # Every feature has 3 bins (0-2) except MCH, which has 4 (0-3).
+        n_bins = [4 if name == "MCH" else 3 for name in feature_order]
         X = np.column_stack([
-            np.random.normal(50, 15, n_samples).clip(20, 85),  # age
-            np.random.normal(4.0, 0.5, n_samples).clip(2.5, 5.5),  # alb
-            np.random.normal(100, 40, n_samples).clip(30, 300),  # alp
-            np.random.normal(15, 5, n_samples).clip(5, 40),  # bun
-            np.random.exponential(50, n_samples).clip(5, 500) + 20,  # ca125
-            np.random.normal(0.3, 0.15, n_samples).clip(0.05, 1.0),  # eo_abs
-            np.random.exponential(40, n_samples).clip(5, 300),  # ggt
-            np.random.exponential(80, n_samples).clip(30, 500) + 50,  # he4
-            np.random.normal(28, 2, n_samples).clip(24, 33),  # mch
-            np.random.normal(0.6, 0.2, n_samples).clip(0.2, 1.2),  # mono_abs
-            np.random.normal(140, 3, n_samples).clip(130, 150),  # na
-            np.random.normal(12, 2, n_samples).clip(9, 20),  # pdw
-        ])
+            np.random.randint(0, k, n_samples) for k in n_bins
+        ]).astype(float)
     elif model_key == "hepatitis_b":
         # Hepatitis B model features
         X = np.column_stack([
@@ -112,8 +104,9 @@ def generate_training_data(
     # Generate synthetic labels (binary classification)
     # Use a simple rule based on some features to create realistic labels
     if model_key == "ovarian":
-        # Higher CA125 and HE4 increase probability
-        y = ((X[:, 4] > 35) | (X[:, 7] > 70)).astype(int)
+        # Top CA125 or HE4 bin increases probability
+        ca125, he4 = feature_order.index("CA125"), feature_order.index("HE4")
+        y = ((X[:, ca125] == 2) | (X[:, he4] == 2)).astype(int)
     elif model_key == "hepatitis_b":
         # Higher bilirubin and lower albumin increase probability
         y = ((X[:, 9] > 2) | (X[:, 12] < 3.5)).astype(int)

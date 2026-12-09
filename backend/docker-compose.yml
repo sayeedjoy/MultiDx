@@ -9,7 +9,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BUILD_VERSION: v3
+        BUILD_VERSION: v4
     container_name: ovainsight-backend
     ports:
       - "${PORT:-8000}:8000"
@@ -18,9 +18,11 @@ services:
       - PORT=8000
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
       
-      # Model configuration (use defaults from Dockerfile)
-      # - MODEL_PATH=/app/app/model/model.pkl
-      # - ALLOW_MODEL_DOWNLOAD=0
+      # Model files are downloaded from these public S3 URLs at startup
+      - OVARIAN_MODEL_URL=${OVARIAN_MODEL_URL}
+      - HEPATITIS_B_MODEL_URL=${HEPATITIS_B_MODEL_URL}
+      - PCOS_MODEL_URL=${PCOS_MODEL_URL}
+      - BRAIN_TUMOR_MODEL_URL=${BRAIN_TUMOR_MODEL_URL}
       
       # Performance tuning
       - PYTHONUNBUFFERED=1
@@ -38,7 +40,7 @@ services:
       interval: 30s
       timeout: 30s
       retries: 3
-      start_period: 60s
+      start_period: 300s
     
     # Resource limits for cloud deployment
     deploy:

@@ -26,13 +26,11 @@ virtualenv/
 *~
 .cursor/
 
-# Model file - ovarian model is retrained during build, so ignore it
-# Other models (Hepatitis_B.pkl, pcos.pkl, model_PTH.pth) should be INCLUDED
-app/model/model.pkl
-# Never ignore these model files - they are needed:
-# !app/model/Hepatitis_B.pkl
-# !app/model/pcos.pkl
-# !app/model/model_PTH.pth
+# Model files are downloaded from S3 at startup, never baked into the image
+app/model/*.pkl
+app/model/*.pth
+app/model/*.part
+retrain_model.py
 
 # Documentation
 *.md

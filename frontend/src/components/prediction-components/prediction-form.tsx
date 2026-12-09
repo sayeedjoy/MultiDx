@@ -12,18 +12,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export const FEATURE_FIELDS = [
-    { key: "age", label: "Age", placeholder: "Years" },
-    { key: "alb", label: "ALB", placeholder: "g/dL" },
-    { key: "alp", label: "ALP", placeholder: "U/L" },
-    { key: "bun", label: "BUN", placeholder: "mg/dL" },
-    { key: "ca125", label: "CA125", placeholder: "U/mL" },
-    { key: "eo_abs", label: "EO#", placeholder: "10^9/L" },
-    { key: "ggt", label: "GGT", placeholder: "U/L" },
-    { key: "he4", label: "HE4", placeholder: "pmol/L" },
-    { key: "mch", label: "MCH", placeholder: "pg" },
-    { key: "mono_abs", label: "MONO#", placeholder: "10^9/L" },
-    { key: "na", label: "Na", placeholder: "mmol/L" },
-    { key: "pdw", label: "PDW", placeholder: "%" }
+    { key: "ag", label: "AG", placeholder: "Bin 0-2" },
+    { key: "age", label: "Age", placeholder: "Bin 0-2" },
+    { key: "alb", label: "ALB", placeholder: "Bin 0-2" },
+    { key: "alp", label: "ALP", placeholder: "Bin 0-2" },
+    { key: "ast", label: "AST", placeholder: "Bin 0-2" },
+    { key: "baso_pct", label: "BASO%", placeholder: "Bin 0-2" },
+    { key: "ca125", label: "CA125", placeholder: "Bin 0-2" },
+    { key: "glo", label: "GLO", placeholder: "Bin 0-2" },
+    { key: "he4", label: "HE4", placeholder: "Bin 0-2" },
+    { key: "lym_abs", label: "LYM#", placeholder: "Bin 0-2" },
+    { key: "mch", label: "MCH", placeholder: "Bin 0-3" },
+    { key: "plt", label: "PLT", placeholder: "Bin 0-2" }
 ] as const
 
 export type FeatureKey = (typeof FEATURE_FIELDS)[number]["key"]
@@ -52,7 +52,7 @@ export function PredictionForm({
             <CardHeader className="pb-4 sm:pb-6">
                 <CardTitle className="text-lg sm:text-xl lg:text-2xl">Patient Metrics</CardTitle>
                 <CardDescription className="text-xs sm:text-sm lg:text-base">
-                    All values are required. Use numeric values only.
+                    All values are required. Enter each biomarker's encoded bin (0-2; MCH 0-3).
                 </CardDescription>
             </CardHeader>
             <CardContent className="pt-4 sm:pt-6">

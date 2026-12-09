@@ -6,22 +6,27 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class PredictionRequest(BaseModel):
-    """Represents the 12-feature payload expected by the model."""
+    """Ovarian (Q-SEAL) payload: the 12 selected features, already encoded.
 
-    model_config = ConfigDict(extra="forbid")
+    Each value is the bin index produced by the model's train-fitted encoder
+    (0-2, or 0-3 for MCH), the same representation as the held-out test CSV.
+    Aliases are the bundle's feature names; routes dump with by_alias=True.
+    """
 
-    age: float = Field(..., description="Age in years")
-    alb: float = Field(..., description="Albumin level")
-    alp: float = Field(..., description="Alkaline phosphatase")
-    bun: float = Field(..., description="Blood urea nitrogen")
-    ca125: float = Field(..., description="Cancer antigen 125")
-    eo_abs: float = Field(..., description="Eosinophil absolute count")
-    ggt: float = Field(..., description="Gamma-glutamyl transferase")
-    he4: float = Field(..., description="Human epididymis protein 4")
-    mch: float = Field(..., description="Mean corpuscular hemoglobin")
-    mono_abs: float = Field(..., description="Monocyte absolute count")
-    na: float = Field(..., description="Sodium level")
-    pdw: float = Field(..., description="Platelet distribution width")
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    ag: float = Field(..., alias="AG", description="Albumin/globulin ratio (encoded bin)")
+    age: float = Field(..., alias="Age", description="Age (encoded bin)")
+    alb: float = Field(..., alias="ALB", description="Albumin (encoded bin)")
+    alp: float = Field(..., alias="ALP", description="Alkaline phosphatase (encoded bin)")
+    ast: float = Field(..., alias="AST", description="Aspartate aminotransferase (encoded bin)")
+    baso_pct: float = Field(..., alias="BASO%", description="Basophil percentage (encoded bin)")
+    ca125: float = Field(..., alias="CA125", description="Cancer antigen 125 (encoded bin)")
+    glo: float = Field(..., alias="GLO", description="Globulin (encoded bin)")
+    he4: float = Field(..., alias="HE4", description="Human epididymis protein 4 (encoded bin)")
+    lym_abs: float = Field(..., alias="LYM#", description="Lymphocyte absolute count (encoded bin)")
+    mch: float = Field(..., alias="MCH", description="Mean corpuscular hemoglobin (encoded bin, 0-3)")
+    plt: float = Field(..., alias="PLT", description="Platelet count (encoded bin)")
 
 
 class PredictionResponse(BaseModel):

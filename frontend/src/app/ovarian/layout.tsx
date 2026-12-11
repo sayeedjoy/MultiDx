@@ -3,10 +3,12 @@ import { FooterSection } from "@/components/layout/sections/footer"
 import type { Metadata } from "next"
 import { site } from "@/config/site"
 
+const title = "Ovarian Tumor Classification"
+const description = "Provide the 12 selected clinical predictors below to generate a model-based classification."
+
 export const metadata: Metadata = {
-    title: "Ovarian Cancer Prediction",
-    description:
-        "Predict ovarian cancer risk using advanced machine learning models. Input 12 biomarkers to get instant predictions with confidence scores.",
+    title,
+    description,
     keywords: [
         "ovarian cancer",
         "cancer prediction",
@@ -18,23 +20,21 @@ export const metadata: Metadata = {
     openGraph: {
         type: "website",
         url: `${site.url}/predict`,
-        title: `Ovarian Cancer Prediction | ${site.name}`,
-        description:
-            "Predict ovarian cancer risk using advanced machine learning models. Input 12 biomarkers to get instant predictions with confidence scores.",
+        title: `${title} | ${site.name}`,
+        description,
         images: [
             {
                 url: site.ogImage,
                 width: 1200,
                 height: 630,
-                alt: "Ovarian Cancer Prediction Tool"
+                alt: title
             }
         ]
     },
     twitter: {
         card: "summary_large_image",
-        title: `Ovarian Cancer Prediction | ${site.name}`,
-        description:
-            "Predict ovarian cancer risk using advanced machine learning models. Input 12 biomarkers to get instant predictions with confidence scores.",
+        title: `${title} | ${site.name}`,
+        description,
         images: [site.ogImage]
     }
 }

@@ -131,11 +131,10 @@ export default function PredictPage() {
             <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-10 lg:px-10 xl:px-12">
                 <div className="mb-6 space-y-2 text-center sm:mb-8 lg:mb-12">
                     <h1 className="text-2xl font-semibold sm:text-3xl md:text-4xl lg:text-5xl">
-                        Ovarian Cancer Prediction
+                        Ovarian Tumor Classification
                     </h1>
                     <p className="text-sm text-muted-foreground sm:text-base lg:text-lg max-w-2xl mx-auto">
-                        Provide the 12 biomarkers below to run inference against the FastAPI
-                        backend.
+                        Provide the 12 selected clinical predictors below to generate a model-based classification.
                     </p>
                 </div>
                 <div className="relative grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:gap-10 xl:gap-12">
@@ -150,7 +149,7 @@ export default function PredictPage() {
                             onFillTestCase={handleFillTestCase}
                         />
                     </div>
-                    <PredictionResultCard result={result} error={error} />
+                    <PredictionResultCard result={result} error={error} ovarianClassification />
                 </div>
 
                 {/* Model Explanations Section */}

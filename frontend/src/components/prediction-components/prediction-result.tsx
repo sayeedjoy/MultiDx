@@ -32,13 +32,15 @@ interface PredictionResultCardProps {
     error: string | null
     conditionName?: string
     displayClass?: boolean  // If true, display prediction as class name directly
+    ovarianClassification?: boolean
 }
 
 export function PredictionResultCard({
     result,
     error,
     conditionName = "Ovarian Cancer",
-    displayClass = false
+    displayClass = false,
+    ovarianClassification = false
 }: PredictionResultCardProps) {
     const getPredictionDisplay = (prediction: number | string) => {
         // Handle string class names (e.g., "glioma", "meningioma")
@@ -74,8 +76,10 @@ export function PredictionResultCard({
         // Assuming 1 = positive, 0 = negative
         if (predValue === 1 || predValue > 0.5) {
             return {
-                label: `Possible ${conditionName}`,
-                description: `The model indicates a potential risk of ${conditionName.toLowerCase()}. Please consult with a healthcare professional for further evaluation and diagnostic testing.`,
+                label: ovarianClassification ? "Predicted Class: Malignant" : `Possible ${conditionName}`,
+                description: ovarianClassification
+                    ? "The model classified the provided clinical predictor profile as malignant."
+                    : `The model indicates a potential risk of ${conditionName.toLowerCase()}. Please consult with a healthcare professional for further evaluation and diagnostic testing.`,
                 variant: "destructive" as const,
                 icon: XCircle,
                 iconColor: "text-red-600 dark:text-red-500",
@@ -84,8 +88,10 @@ export function PredictionResultCard({
             }
         } else {
             return {
-                label: `No ${conditionName}`,
-                description: `The model indicates no signs of ${conditionName.toLowerCase()} based on the provided biomarkers. However, regular check-ups and screenings are still recommended.`,
+                label: ovarianClassification ? "Predicted Class: Benign" : `No ${conditionName}`,
+                description: ovarianClassification
+                    ? "The model classified the provided clinical predictor profile as benign."
+                    : `The model indicates no signs of ${conditionName.toLowerCase()} based on the provided biomarkers. However, regular check-ups and screenings are still recommended.`,
                 variant: "default" as const,
                 icon: CheckCircle2,
                 iconColor: "text-green-600 dark:text-green-500",
@@ -121,7 +127,9 @@ export function PredictionResultCard({
                     Prediction Result
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm lg:text-sm">
-                    Analysis based on the provided biomarker values
+                    {ovarianClassification
+                        ? "Analysis based on the provided clinical predictors"
+                        : "Analysis based on the provided biomarker values"}
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6">
@@ -154,14 +162,16 @@ export function PredictionResultCard({
                                         <h3 className="text-base font-semibold leading-tight sm:text-lg lg:text-lg">
                                             {predictionDisplay.label}
                                         </h3>
-                                        <Badge 
-                                            variant={predictionDisplay.variant}
-                                            className="text-xs shrink-0"
-                                        >
-                                            {predictionDisplay.variant === "destructive" 
-                                                ? "High Risk" 
-                                                : "Low Risk"}
-                                        </Badge>
+                                        {!ovarianClassification && (
+                                            <Badge
+                                                variant={predictionDisplay.variant}
+                                                className="text-xs shrink-0"
+                                            >
+                                                {predictionDisplay.variant === "destructive"
+                                                    ? "High Risk"
+                                                    : "Low Risk"}
+                                            </Badge>
+                                        )}
                                     </div>
                                     <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm lg:text-sm lg:leading-relaxed">
                                         {predictionDisplay.description}
@@ -179,12 +189,14 @@ export function PredictionResultCard({
                                     <div className="flex items-center gap-2">
                                         <Gauge className="h-4 w-4 text-muted-foreground sm:h-5 sm:w-5" />
                                         <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-                                            Model Confidence
+                                            {ovarianClassification ? "Predicted-Class Probability" : "Model Confidence"}
                                         </p>
                                     </div>
-                                    <Badge variant="outline" className="w-fit text-xs">
-                                        {confidenceInfo.label}
-                                    </Badge>
+                                    {!ovarianClassification && (
+                                        <Badge variant="outline" className="w-fit text-xs">
+                                            {confidenceInfo.label}
+                                        </Badge>
+                                    )}
                                 </div>
                                 <div className="space-y-3">
                                     <div className="flex items-baseline gap-2">
@@ -210,7 +222,9 @@ export function PredictionResultCard({
                                             />
                                         </div>
                                         <p className="text-xs text-muted-foreground sm:text-sm">
-                                            The model's confidence in this prediction result
+                                            {ovarianClassification
+                                                ? "The model-estimated probability of the predicted class."
+                                                : "The model's confidence in this prediction result"}
                                         </p>
                                     </div>
                                 </div>
@@ -223,9 +237,9 @@ export function PredictionResultCard({
                                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground sm:h-5 sm:w-5" />
                                 <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm lg:leading-relaxed">
                                     <strong className="font-semibold text-foreground">Disclaimer:</strong>{" "}
-                                    This prediction is based on machine learning analysis and should not replace 
-                                    professional medical diagnosis. Always consult with qualified healthcare 
-                                    professionals for medical decisions.
+                                    {ovarianClassification
+                                        ? "For research use only. Not intended for clinical diagnosis or clinical risk assessment."
+                                        : "This prediction is based on machine learning analysis and should not replace professional medical diagnosis. Always consult with qualified healthcare professionals for medical decisions."}
                                 </p>
                             </div>
                         </div>
